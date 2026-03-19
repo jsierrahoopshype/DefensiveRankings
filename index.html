@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA Defensive Rankings — Hoopsmatic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --border: #d1d1d6;
+    --border-light: #e5e5ea;
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-muted: #aeaeb2;
+    --accent: #3b82f6;
+    --accent2: #2563eb;
+    --accent-dim: rgba(59,130,246,0.1);
+    --green: #34c759;
+    --red: #ff453a;
+    --gold: #f59e0b;
+    --cyan: #0ea5e9;
+    --green-dim: rgba(52,199,89,0.12);
+    --red-dim: rgba(255,69,58,0.12);
+    --interior: #dc6843;
+    --perimeter: #3b82f6;
+    --mix: #8b5cf6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; line-height: 1.5; }
+
+  .header { background: linear-gradient(135deg, var(--accent), var(--accent2)); padding: 1.5rem 2rem 1.25rem; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; top:0;left:0;right:0;bottom:0; background: repeating-linear-gradient(90deg,transparent,transparent 80px,rgba(255,255,255,0.04) 80px,rgba(255,255,255,0.04) 81px); pointer-events: none; }
+  .header-inner { max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+  .header-brand { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.15rem; }
+  .header-brand h1 { font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; color: #fff; }
+  .header-brand .tag { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.18); padding: 0.2em 0.6em; border-radius: 4px; letter-spacing: 0.04em; }
+  .header-subtitle { color: rgba(255,255,255,0.75); font-size: 0.85rem; }
+
+  .stats-bar { max-width: 1400px; margin: -1rem auto 0; padding: 0 2rem; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,1fr); gap: 0.75rem; }
+  .stat-card { background: var(--card); border: 1px solid var(--border-light); border-radius: 12px; padding: 1rem 1.15rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .stat-card .label { font-family: 'DM Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.2rem; }
+  .stat-card .value { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+  .stat-card .value .unit { font-size: 0.8rem; font-weight: 400; color: var(--text-secondary); }
+
+  .controls { max-width: 1400px; margin: 1.25rem auto 0; padding: 0 2rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 220px; position: relative; }
+  .search-box input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 1rem 0.6rem 2.3rem; color: var(--text); font-family: inherit; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+  .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box .icon { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.8rem; }
+  .filter-group { display: flex; gap: 0.4rem; align-items: center; }
+  .filter-group label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  .filter-group select { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 2rem 0.5rem 0.7rem; color: var(--text); font-family: inherit; font-size: 0.82rem; cursor: pointer; outline: none; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236e6e73'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; }
+  .filter-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+  .table-wrap { max-width: 1400px; margin: 1.25rem auto 3rem; padding: 0 2rem; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead th { position: sticky; top: 0; background: var(--bg); border-bottom: 2px solid var(--accent); padding: 0.55rem 0.5rem; text-align: left; font-family: 'DM Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); cursor: pointer; white-space: nowrap; user-select: none; }
+  thead th:hover { color: var(--accent); }
+  thead th.sorted-asc::after { content: ' ▲'; color: var(--accent); }
+  thead th.sorted-desc::after { content: ' ▼'; color: var(--accent); }
+  tbody tr { border-bottom: 1px solid var(--border-light); transition: background 0.15s; }
+  tbody tr:hover { background: var(--accent-dim); }
+  td { padding: 0.5rem 0.5rem; white-space: nowrap; }
+  td.rank { font-weight: 700; color: var(--text-muted); min-width: 32px; text-align: center; }
+  td.rank.top5 { color: var(--gold); }
+  td.rank.top15 { color: var(--cyan); }
+  td.player { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  td.team { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--text-secondary); }
+  td.score { font-weight: 700; font-size: 0.95rem; }
+  td.archetype { font-family: 'DM Mono', monospace; font-size: 0.68rem; }
+  td.archetype.interior { color: var(--interior); }
+  td.archetype.perimeter { color: var(--perimeter); }
+  td.archetype.mix { color: var(--mix); }
+  td.num { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--text-secondary); text-align: right; }
+  td.num.good { color: var(--green); }
+  td.num.bad { color: var(--red); }
+  td.anchor { font-family: 'DM Mono', monospace; font-size: 0.75rem; text-align: right; }
+  td.anchor.pos { color: var(--green); }
+  td.anchor.zero { color: var(--text-muted); }
+
+  .score-bar { display: inline-block; height: 5px; border-radius: 3px; background: var(--accent); margin-left: 6px; vertical-align: middle; transition: width 0.3s; opacity: 0.7; }
+
+  .loading { text-align: center; padding: 4rem 2rem; color: var(--text-secondary); }
+  .loading .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error { text-align: left; padding: 3rem 2rem; color: var(--red); max-width: 1400px; margin: 0 auto; white-space: pre-wrap; font-family: 'DM Mono', monospace; font-size: 0.72rem; line-height: 1.8; }
+
+  .methodology { display: none; }
+  .methodology details { background: var(--card); border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .methodology summary { padding: 1rem 1.25rem; cursor: pointer; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-secondary); }
+  .methodology summary:hover { color: var(--text); }
+  .methodology .content { padding: 0 1.25rem 1.25rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.7; }
+  .methodology .content h4 { color: var(--accent); font-weight: 700; margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+  .methodology .content code { font-family: 'DM Mono', monospace; font-size: 0.72rem; background: var(--accent-dim); padding: 0.15em 0.4em; border-radius: 4px; }
+
+  .tooltip { display: none !important; }
+  .tooltip .tp-name { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 0.35rem; }
+  .tooltip .tp-row { display: flex; justify-content: space-between; gap: 1.5rem; }
+  .tooltip .tp-label { color: var(--text-muted); }
+  .tooltip .tp-val { font-family: 'DM Mono', monospace; color: var(--text); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+    .controls { flex-direction: column; }
+    .header-brand h1 { font-size: 1.2rem; }
+  }
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .table-wrap { padding: 0 0.5rem; }
+    td, th { padding: 0.4rem 0.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <h1>🛡️ Defensive Rankings</h1>
+      <span class="tag">v5.2 — Real Anchor</span>
+    </div>
+    <div class="header-subtitle">Archetype-weighted composite score with team defense anchor bonus</div>
+  </div>
+</div>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-card"><div class="label">Players Ranked</div><div class="value" id="statPlayers">—</div></div>
+  <div class="stat-card"><div class="label">#1 Defender</div><div class="value" id="statTop">—</div></div>
+  <div class="stat-card"><div class="label">Top Score</div><div class="value" id="statScore">—</div></div>
+  <div class="stat-card"><div class="label">Last Updated</div><div class="value" id="statDate">—</div></div>
+</div>
+
+<div class="controls">
+  <div class="search-box">
+    <span class="icon">🔍</span>
+    <input type="text" id="search" placeholder="Search player or team…" oninput="update()">
+  </div>
+  <div class="filter-group">
+    <label>Team</label>
+    <select id="teamFilter" onchange="update()"><option value="">All Teams</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Min GP</label>
+    <select id="gpFilter" onchange="update()">
+      <option value="40">40+</option>
+      <option value="30">30+</option>
+      <option value="20">20+</option>
+      <option value="50">50+</option>
+      <option value="0">All Players</option>
+    </select>
+  </div>
+  <button id="refreshBtn" onclick="refreshData()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:0.5rem 1.1rem;font-family:inherit;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background 0.15s;">↻ Refresh</button>
+</div>
+
+<div class="table-wrap">
+  <div class="loading" id="loading"><div class="spinner"></div><br>Fetching defensive stats from Google Sheets…</div>
+  <div class="error" id="error" style="display:none"></div>
+  <table id="mainTable" style="display:none">
+    <thead>
+      <tr>
+        <th data-col="rank">#</th>
+        <th data-col="player">Player</th>
+        <th data-col="team">Team</th>
+        <th data-col="score">Score</th>
+        <th data-col="stl">STL/G</th>
+        <th data-col="blk">BLK/G</th>
+        <th data-col="defl">DEFL/G</th>
+        <th data-col="contest">CONT/G</th>
+        <th data-col="dfgpct">OPP FG%</th>
+        <th data-col="dfgdiff">DIFF%</th>
+        <th data-col="drtg">DEF RTG</th>
+        <th data-col="gp">GP</th>
+        <th data-col="mpg">MPG</th>
+        <th data-col="spm">SC/MPG</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="methodology">
+  <details>
+    <summary>Methodology — How the Defensive Score Works</summary>
+    <div class="content">
+      <h4>Archetype Detection</h4>
+      Players are classified on a perimeter↔interior spectrum using a sigmoid on BLK/G. High-block bigs get interior weights; guards/wings get perimeter weights. This determines which stats matter most for each player.
+
+      <h4>Interior Formula (weights sum to 100)</h4>
+      <code>DEF FG% DIFF (22)</code> · <code>BLK/G (22)</code> · <code>DEF_RATING (14)</code> · <code>NET_RATING (10)</code> · <code>DEF FG% (10)</code> · <code>CONTESTED/G (8)</code> · <code>STL/G (5)</code> · <code>DEFL/G (5)</code> · <code>REB/G (4)</code>
+
+      <h4>Perimeter Formula (weights sum to 100)</h4>
+      <code>STL/G (22)</code> · <code>DEFL/G (16)</code> · <code>DEF FG% DIFF (12)</code> · <code>PF/G (8)</code> · <code>NET_RATING (8)</code> · <code>WIN (8)</code> · <code>CHARGES/G (6)</code> · <code>DEF FG% (6)</code> · <code>DEF_RATING (6)</code> · <code>MPG (4)</code> · <code>LOOSE BALLS/G (4)</code>
+
+      <h4>Anchor Bonus (up to +18 pts)</h4>
+      Players on top-15 defensive teams (by real team DRTG) earn a bonus scaled by: team rank tier (top-5/10/15), minutes share (25–34+ MPG), scheme factor (player DRTG vs team DRTG), and win factor (vs median).
+
+      <h4>Scoring</h4>
+      All stats are z-scored within the current season pool. The final composite uses a fixed linear transform (<code>score = raw × 0.07 + 14.5</code>) so that an average defender scores ~15, elite starters land in the mid-to-high 20s, and DPOY-caliber seasons reach the low-to-mid 30s. Because the scale is fixed (not min-max normalized), scores are comparable across seasons.
+    </div>
+  </details>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// GOOGLE SHEETS CONFIG
+// ═══════════════════════════════════════════════════════
+const STATS_ID = '1JH2FUBIyQ1zEHzZBxgP8vHBZ7d8EtP5-fSVG3zMgCgg';
+const API_KEY  = 'AIzaSyB9g7c6llswswuZQ2I5y2MwGk6BzYEtHsY';
+const BASE_URL = `https://sheets.googleapis.com/v4/spreadsheets/${STATS_ID}/values`;
+const makeURL  = tab => `${BASE_URL}/${encodeURIComponent(tab)}?key=${API_KEY}`;
+
+function parseNum(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = parseFloat(String(v).replace(/,/g, ''));
+  return isNaN(n) ? null : n;
+}
+
+// ═══════════════════════════════════════════════════════
+// DATA LOADING — single pre-computed tab
+// ═══════════════════════════════════════════════════════
+let appData = null;
+
+async function refreshData() {
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '⏳ Loading…';
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('mainTable').style.display = 'none';
+  document.getElementById('error').style.display = 'none';
+
+  try {
+    const loadEl = document.getElementById('loading');
+    loadEl.innerHTML = `<div class="spinner"></div><br>Fetching Defensive Rankings…`;
+
+    // Single fetch: pre-computed Defensive Rankings tab
+    const res = await fetch(makeURL('Defensive_Rankings'));
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching Defensive Rankings`);
+    const data = await res.json();
+
+    if (!data.values || data.values.length < 3) throw new Error('No data in Defensive Rankings tab');
+
+    // Parse: row 0 = metadata, find header row, then data
+    let meta = '', headerIdx = -1;
+    for (let i = 0; i < Math.min(data.values.length, 5); i++) {
+      const row = data.values[i];
+      const firstCell = (row[0] || '').trim();
+      if (firstCell.toLowerCase().startsWith('season') || firstCell.includes('Updated')) {
+        meta = firstCell; continue;
+      }
+      const nonEmpty = row.filter(c => (c || '').trim() !== '').length;
+      if (nonEmpty < 3) continue;
+      headerIdx = i; break;
+    }
+    if (headerIdx < 0) throw new Error('Could not find header row');
+
+    const headers = data.values[headerIdx].map(h => (h || '').trim());
+    const colIdx = {};
+    headers.forEach((h, i) => { colIdx[h] = i; });
+
+    const metaMatch = (meta || '').match(/Last Updated:\s*(.+)/);
+    const lastUpdated = metaMatch ? metaMatch[1].trim() : 'Unknown';
+
+    // Build player array from pre-computed data (names already mapped by Python)
+    const players = [];
+    const get = (row, col) => {
+      const i = colIdx[col];
+      return i !== undefined ? (row[i] || '') : '';
+    };
+
+    for (let r = headerIdx + 1; r < data.values.length; r++) {
+      const row = data.values[r];
+      const name = get(row, 'PLAYER').trim();
+      const team = get(row, 'TEAM').trim();
+      if (!name || !team) continue;
+
+      const p = {
+        PLAYER: name,
+        PLAYER_NBA: name,
+        TEAM: team,
+        GP: parseInt(get(row, 'GP')) || 0,
+        MPG: parseFloat(get(row, 'MPG')) || 0,
+        DEF_SCORE: parseFloat(get(row, 'DEF_SCORE')) || 0,
+        DEF_SCORE_RAW: parseFloat(get(row, 'DEF_SCORE_RAW')) || 0,
+        STL_PG: parseFloat(get(row, 'STL_PG')) || 0,
+        BLK_PG: parseFloat(get(row, 'BLK_PG')) || 0,
+        DEFLECTIONS_PG: parseFloat(get(row, 'DEFLECTIONS_PG')) || 0,
+        CONTESTED_SHOTS_PG: parseFloat(get(row, 'CONTESTED_SHOTS_PG')) || 0,
+        D_FG_PCT: parseNum(get(row, 'D_FG_PCT')),
+        PCT_PLUSMINUS: parseNum(get(row, 'PCT_PLUSMINUS')),
+        DEF_RATING: parseNum(get(row, 'DEF_RATING')),
+        PERIM_W: parseFloat(get(row, 'PERIM_W')) || 0.5,
+        ANCHOR_BONUS: parseFloat(get(row, 'ANCHOR_BONUS')) || 0,
+        TEAM_DEF_RANK: parseInt(get(row, 'TEAM_DEF_RANK')) || null,
+        TEAM_DEF_RATING: parseNum(get(row, 'TEAM_DEF_RATING')),
+        GP_RATIO: parseFloat(get(row, 'GP_RATIO')) || 1,
+        EFF_MULT: parseFloat(get(row, 'EFF_MULT')) || 1,
+        SC_MPG: parseFloat(get(row, 'SC_MPG')) || 0,
+        TEAM_GP: parseInt(get(row, 'TEAM_GP')) || 82,
+      };
+      if (p.GP >= 1) players.push(p);
+    }
+
+    // Sort by DEF_SCORE descending
+    players.sort((a, b) => b.DEF_SCORE - a.DEF_SCORE);
+    players.forEach((p, i) => p.RANK = i + 1);
+
+    console.log(`Loaded ${players.length} players from pre-computed tab`);
+    if (players[0]) console.log(`#1: ${players[0].PLAYER} (${players[0].DEF_SCORE})`);
+
+    if (players.length === 0) throw new Error('No players found in Defensive Rankings tab');
+
+    appData = { players, lastUpdated, teamDefMap: {} };
+    buildStats();
+    buildTeamFilter();
+    update();
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('mainTable').style.display = '';
+
+  } catch (err) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('error').style.display = 'block';
+    document.getElementById('error').textContent = `Error: ${err.message}`;
+    console.error(err);
+  }
+  btn.textContent = '↻ Refresh';
+  btn.disabled = false;
+}
+
+function buildStats() {
+  if (!appData) return;
+  const p = appData.players;
+  document.getElementById('statPlayers').textContent = p.length;
+  document.getElementById('statTop').textContent = p[0] ? p[0].PLAYER : '—';
+  document.getElementById('statScore').innerHTML = p[0]
+    ? `${p[0].DEF_SCORE.toFixed(1)} <span class="unit">pts</span>`
+    : '—';
+  document.getElementById('statDate').innerHTML = `<span class="unit">${appData.lastUpdated}</span>`;
+}
+
+function buildTeamFilter() {
+  if (!appData) return;
+  const sel = document.getElementById('teamFilter');
+  const teams = [...new Set(appData.players.map(p => p.TEAM))].sort();
+  sel.innerHTML = '<option value="">All Teams</option>';
+  for (const t of teams) {
+    sel.innerHTML += `<option value="${t}">${t}</option>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════════
+let sortCol = 'rank', sortAsc = false;
+
+function update() {
+  if (!appData) return;
+  let filtered = [...appData.players];
+
+  // Filters
+  const search = document.getElementById('search').value.toLowerCase();
+  const teamF  = document.getElementById('teamFilter').value;
+  const gpF    = parseInt(document.getElementById('gpFilter').value) || 0;
+
+  if (search) filtered = filtered.filter(p => p.PLAYER.toLowerCase().includes(search) || p.TEAM.toLowerCase().includes(search));
+  if (teamF)  filtered = filtered.filter(p => p.TEAM === teamF);
+  if (gpF > 0) filtered = filtered.filter(p => p.GP >= gpF);
+
+  // Sort
+  const col = sortCol;
+  filtered.sort((a, b) => {
+    let va, vb;
+    switch (col) {
+      case 'rank':    va = a.DEF_SCORE; vb = b.DEF_SCORE; return sortAsc ? va - vb : vb - va;
+      case 'player':  va = a.PLAYER; vb = b.PLAYER; return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      case 'team':    va = a.TEAM; vb = b.TEAM; return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      case 'score':   va = a.DEF_SCORE; vb = b.DEF_SCORE; break;
+      case 'stl':     va = a.STL_PG; vb = b.STL_PG; break;
+      case 'blk':     va = a.BLK_PG; vb = b.BLK_PG; break;
+      case 'defl':    va = a.DEFLECTIONS_PG; vb = b.DEFLECTIONS_PG; break;
+      case 'contest': va = a.CONTESTED_SHOTS_PG; vb = b.CONTESTED_SHOTS_PG; break;
+      case 'dfgpct':  va = a.D_FG_PCT||0; vb = b.D_FG_PCT||0; break;
+      case 'dfgdiff': va = a.PCT_PLUSMINUS||0; vb = b.PCT_PLUSMINUS||0; break;
+      case 'drtg':    va = a.DEF_RATING||999; vb = b.DEF_RATING||999; break;
+      case 'gp':      va = a.GP; vb = b.GP; break;
+      case 'mpg':     va = a.MPG; vb = b.MPG; break;
+      case 'spm':     va = a.MPG>0?a.DEF_SCORE_RAW/a.MPG:0; vb = b.MPG>0?b.DEF_SCORE_RAW/b.MPG:0; break;
+      default:        va = a.RANK; vb = b.RANK;
+    }
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  // Render
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  const maxScore = filtered.length > 0 ? Math.max(...filtered.map(p => p.DEF_SCORE)) : 35;
+  for (let idx = 0; idx < filtered.length; idx++) {
+    const p = filtered[idx];
+    const rank = idx + 1;
+    const rankClass = rank <= 5 ? 'top5' : rank <= 15 ? 'top15' : '';
+    const barW = Math.round((p.DEF_SCORE / maxScore) * 80);
+    const dfgDiff = p.PCT_PLUSMINUS !== null ? (p.PCT_PLUSMINUS * 100) : null;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="rank ${rankClass}">${rank}</td>
+      <td class="player">${p.PLAYER}</td>
+      <td class="team" style="cursor:pointer;text-decoration:underline;text-underline-offset:2px" onclick="document.getElementById('teamFilter').value='${p.TEAM}';update()">${p.TEAM}</td>
+      <td class="score">${p.DEF_SCORE.toFixed(1)}<span class="score-bar" style="width:${barW}px"></span></td>
+      <td class="num">${p.STL_PG.toFixed(2)}</td>
+      <td class="num">${p.BLK_PG.toFixed(2)}</td>
+      <td class="num">${p.DEFLECTIONS_PG.toFixed(1)}</td>
+      <td class="num">${p.CONTESTED_SHOTS_PG.toFixed(1)}</td>
+      <td class="num">${p.D_FG_PCT !== null ? (p.D_FG_PCT * 100).toFixed(1) + '%' : '—'}</td>
+      <td class="num ${dfgDiff !== null ? (dfgDiff < 0 ? 'good' : 'bad') : ''}">${dfgDiff !== null ? (dfgDiff >= 0 ? '+' : '') + dfgDiff.toFixed(1) + '%' : '—'}</td>
+      <td class="num">${p.DEF_RATING !== null ? p.DEF_RATING.toFixed(1) : '—'}</td>
+      <td class="num">${p.GP}</td>
+      <td class="num">${p.MPG.toFixed(1)}</td>
+      <td class="num">${p.MPG > 0 ? (p.DEF_SCORE_RAW / p.MPG).toFixed(2) : '—'}</td>
+    `;
+    // Tooltip on hover
+    tr.addEventListener('mouseenter', e => showTooltip(e, p));
+    tr.addEventListener('mousemove', e => moveTooltip(e));
+    tr.addEventListener('mouseleave', hideTooltip);
+    tbody.appendChild(tr);
+  }
+
+  // Update header sort indicators
+  document.querySelectorAll('thead th').forEach(th => {
+    th.classList.remove('sorted-asc', 'sorted-desc');
+    if (th.dataset.col === sortCol) {
+      th.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');
+    }
+  });
+}
+
+// Column sort
+document.querySelectorAll('thead th').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) {
+      sortAsc = !sortAsc;
+    } else {
+      sortCol = col;
+      // Default sort directions
+      sortAsc = ['player', 'team', 'dfgpct', 'dfgdiff', 'drtg'].includes(col);
+    }
+    update();
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// TOOLTIP
+// ═══════════════════════════════════════════════════════
+function showTooltip(e, p) {
+  const tt = document.getElementById('tooltip');
+  const archLabel = p.PERIM_W > 0.6 ? 'Perimeter' : p.PERIM_W <= 0.4 ? 'Interior' : 'Mixed';
+  const teamRank = p.TEAM_DEF_RANK ? `#${p.TEAM_DEF_RANK}` : '—';
+  const teamDrtg = p.TEAM_DEF_RATING ? p.TEAM_DEF_RATING.toFixed(1) : '—';
+  tt.innerHTML = `
+    <div class="tp-name">${p.PLAYER} · ${p.TEAM}</div>
+    <div class="tp-row"><span class="tp-label">Archetype</span><span class="tp-val">${archLabel} (${(p.PERIM_W * 100).toFixed(0)}% perim)</span></div>
+    <div class="tp-row"><span class="tp-label">Def Score</span><span class="tp-val">${p.DEF_SCORE.toFixed(1)}</span></div>
+    <div class="tp-row"><span class="tp-label">Base Raw</span><span class="tp-val">${p.DEF_SCORE_RAW.toFixed(1)}</span></div>
+    <div class="tp-row"><span class="tp-label">GP Avail.</span><span class="tp-val">${p.GP}/${p.TEAM_GP} (${(p.GP_RATIO * 100).toFixed(0)}%) → ×${(0.5 + 0.5 * p.GP_RATIO).toFixed(3)}</span></div>
+    <div class="tp-row"><span class="tp-label">Efficiency</span><span class="tp-val">${p.EFF_Z >= 0 ? '+' : ''}${p.EFF_Z.toFixed(2)}σ → ×${p.EFF_MULT.toFixed(3)}</span></div>
+    <div class="tp-row"><span class="tp-label">Anchor Bonus</span><span class="tp-val">${p.ANCHOR_BONUS > 0.1 ? '+' + p.ANCHOR_BONUS.toFixed(1) : 'None'}</span></div>
+    <div class="tp-row"><span class="tp-label">Team Defense</span><span class="tp-val">${teamRank} (${teamDrtg} DRTG)</span></div>
+  `;
+  tt.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const tt = document.getElementById('tooltip');
+  const x = Math.min(e.clientX + 14, window.innerWidth - 340);
+  const y = Math.min(e.clientY + 14, window.innerHeight - 220);
+  tt.style.left = x + 'px';
+  tt.style.top = y + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('tooltip').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+refreshData();
+</script>
+</body>
+</html>
